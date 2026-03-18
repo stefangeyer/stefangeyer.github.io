@@ -17,7 +17,7 @@ links:
     href: https://github.com/stefangeyer
     kind: external
   - label: Resume
-    href: /Resume_Geyer.pdf
+    href: /resume_stefan_geyer.pdf
     kind: download
 ---
 

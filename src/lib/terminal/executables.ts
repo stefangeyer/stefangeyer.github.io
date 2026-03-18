@@ -5,9 +5,7 @@ import type {
 	InteractiveSession,
 	Locale,
 	TerminalOutput,
-	TerminalRuntime,
-	VfsFileNode,
-	VfsNode
+	TerminalRuntime
 } from './types';
 
 type ExecutableNodeDefinition = {
@@ -39,22 +37,9 @@ const executableDefinitions: ExecutableNodeDefinition[] = [
 		}
 	},
 	{
-		name: 'projects',
-		path: '/home/stefan/bin/projects',
-		order: 20,
-		summary: {
-			en: 'Ask for a project focus and get a filtered list.',
-			de: 'Fragt nach einem Fokus und filtert passende Projekte.'
-		},
-		description: {
-			en: 'Interactive helper for finding the right projects quickly.',
-			de: 'Interaktiver Helfer zum schnellen Finden passender Projekte.'
-		}
-	},
-	{
 		name: 'contact',
 		path: '/home/stefan/bin/contact',
-		order: 30,
+		order: 20,
 		summary: {
 			en: 'Recommend the best contact path based on intent.',
 			de: 'Empfiehlt den besten Kontaktweg je nach Anliegen.'
@@ -66,17 +51,8 @@ const executableDefinitions: ExecutableNodeDefinition[] = [
 	}
 ];
 
-const projectTags = new Set(['mobile', 'web', 'oss']);
 const contactIntents = new Set(['hire', 'collaborate', 'chat']);
 const contactChannels = new Set(['email', 'linkedin', 'github']);
-
-function isTaggedProject(node: VfsNode, tag: string): node is VfsFileNode {
-	return (
-		node.kind === 'file' &&
-		node.path.startsWith('/home/stefan/projects/') &&
-		node.doc.tags.includes(tag)
-	);
-}
 
 export function getExecutableNodes(locale: Locale) {
 	return executableDefinitions.map((definition) => ({
@@ -105,26 +81,14 @@ export function startExecutable(
 			effects: [
 				{
 					type: 'start-demo',
-					commands: ['help', 'ls', 'cat about/bio.md', 'ls projects', './bin/projects']
+					commands: [
+						'help',
+						'ls',
+						'cat about/bio.md',
+						'ls projects',
+					]
 				}
 			]
-		};
-	}
-
-	if (executable === 'projects') {
-		return {
-			outputs: [
-				{ kind: 'text', text: intro, tone: 'accent' },
-				{ kind: 'text', text: copy.projectPrompt, tone: 'normal' }
-			],
-			session: {
-				context: {},
-				executable: 'projects',
-				options: [...projectTags],
-				placeholder: 'mobile',
-				prompt: copy.projectPrompt,
-				step: 0
-			}
 		};
 	}
 
@@ -151,39 +115,6 @@ export function continueExecutable(
 ): ExecutableResponse {
 	const reply = input.trim().toLowerCase();
 	const copy = getCopy(runtime.locale);
-
-	if (session.executable === 'projects') {
-		if (!projectTags.has(reply)) {
-			return {
-				outputs: [
-					{
-						kind: 'text',
-						text: copy.projectPrompt,
-						tone: 'error'
-					}
-				],
-				session: { ...session, prompt: copy.projectPrompt }
-			};
-		}
-
-		const entries = [...runtime.nodes.values()]
-			.filter((node): node is VfsFileNode => isTaggedProject(node, reply))
-			.map((node) => ({
-				description: node.doc.summary,
-				executable: false,
-				kind: node.kind,
-				name: node.name,
-				path: node.path
-			}));
-
-		return {
-			outputs: [
-				{ kind: 'text', text: copy.projectResult(reply), tone: 'success' },
-				{ kind: 'listing', entries, path: '/home/stefan/projects' }
-			],
-			session: null
-		};
-	}
 
 	if (session.step === 0) {
 		if (!contactIntents.has(reply)) {

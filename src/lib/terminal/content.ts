@@ -24,7 +24,6 @@ const REQUIRED_PATHS = [
 	'/home/stefan/lab/uses.md',
 	'/home/stefan/contact/channels.md',
 	'/home/stefan/bin/tour',
-	'/home/stefan/bin/projects',
 	'/home/stefan/bin/contact'
 ] as const;
 

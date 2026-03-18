@@ -25,7 +25,7 @@ This site is a small command line around my work, interests, and current directi
 - `ls`
 - `cat about/bio.md`
 - `ls projects`
-- `./bin/projects`
+- `cat projects/terminal-portfolio.md`
 - `./bin/contact`
 
 ## Directory map

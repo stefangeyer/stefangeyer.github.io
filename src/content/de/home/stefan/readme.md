@@ -25,7 +25,7 @@ Diese Seite ist eine kleine Kommandozeile fuer meine Arbeit, Interessen und aktu
 - `ls`
 - `cat about/bio.md`
 - `ls projects`
-- `./bin/projects`
+- `cat projects/terminal-portfolio.md`
 - `./bin/contact`
 
 ## Verzeichnisuebersicht

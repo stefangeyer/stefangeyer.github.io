@@ -9,7 +9,7 @@ export const CONTENT_TEMPLATES = ['text', 'timeline', 'project', 'links', 'profi
 export type ContentTemplate = (typeof CONTENT_TEMPLATES)[number];
 
 export type OutputTone = 'normal' | 'muted' | 'success' | 'error' | 'accent';
-export type ExecutableName = 'tour' | 'projects' | 'contact';
+export type ExecutableName = 'tour' | 'contact';
 
 export interface ContentLink {
 	label: string;

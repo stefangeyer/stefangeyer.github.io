@@ -6,7 +6,6 @@ type CopyBundle = {
 	currentDirectoryNotFound: string;
 	demoReplay: string;
 	executablePromptIntro: string;
-	help: string;
 	invalidArguments: (usage: string) => string;
 	invalidLocale: string;
 	invalidTheme: string;
@@ -16,8 +15,6 @@ type CopyBundle = {
 	notAFile: (target: string) => string;
 	notADirectory: (target: string) => string;
 	notExecutable: (target: string) => string;
-	projectPrompt: string;
-	projectResult: (focus: string) => string;
 	contactIntentPrompt: string;
 	contactChannelPrompt: string;
 	contactResult: (intent: string, channel: string) => string;
@@ -32,26 +29,6 @@ const bundles: Record<Locale, CopyBundle> = {
 		currentDirectoryNotFound: 'The current directory no longer exists in this locale.',
 		demoReplay: 'Replay the guided tour any time with ./bin/tour.',
 		executablePromptIntro: 'Type a reply and press Enter. Use "cancel" to leave the executable.',
-		help: [
-			'Available commands',
-			'',
-			'  help                 Show this command reference',
-			'  ls [path]            List files and directories',
-			'  cd [path]            Change directory',
-			'  pwd                  Print current directory',
-			'  cat <file>           Open a content file',
-			'  clear                Clear terminal history',
-			'  lang <en|de>         Switch content language',
-			'  theme <system|light|dark>  Switch theme',
-			'  ./bin/<name>         Run a fake executable',
-			'',
-			'Suggested starting points',
-			'',
-			'  cat readme.md',
-			'  ls projects',
-			'  ./bin/projects',
-			'  ./bin/contact'
-		].join('\n'),
 		invalidArguments: (usage) => `Usage: ${usage}`,
 		invalidLocale: 'Usage: lang <en|de>',
 		invalidTheme: 'Usage: theme <system|light|dark>',
@@ -61,9 +38,6 @@ const bundles: Record<Locale, CopyBundle> = {
 		notAFile: (target) => `${target}: is a directory`,
 		notADirectory: (target) => `${target}: is not a directory`,
 		notExecutable: (target) => `${target}: file is not executable`,
-		projectPrompt: 'What kind of work should I show you? (mobile, web, oss)',
-		projectResult: (focus) =>
-			`Showing ${focus} projects. Use cat <file> to open one from the list below.`,
 		contactIntentPrompt: 'Why are you reaching out? (hire, collaborate, chat)',
 		contactChannelPrompt: 'Preferred channel? (email, linkedin, github)',
 		contactResult: (intent, channel) =>
@@ -79,26 +53,6 @@ const bundles: Record<Locale, CopyBundle> = {
 		demoReplay: 'Die Tour kannst du jederzeit mit ./bin/tour erneut starten.',
 		executablePromptIntro:
 			'Antworte direkt im Prompt und bestaetige mit Enter. Mit "cancel" beendest du das Programm.',
-		help: [
-			'Verfuegbare Befehle',
-			'',
-			'  help                 Diese Hilfe anzeigen',
-			'  ls [path]            Dateien und Verzeichnisse auflisten',
-			'  cd [path]            Verzeichnis wechseln',
-			'  pwd                  Aktuelles Verzeichnis anzeigen',
-			'  cat <file>           Inhaltsdatei oeffnen',
-			'  clear                Verlauf leeren',
-			'  lang <en|de>         Sprache wechseln',
-			'  theme <system|light|dark>  Theme wechseln',
-			'  ./bin/<name>         Ein Fake-Executable starten',
-			'',
-			'Gute Einstiege',
-			'',
-			'  cat readme.md',
-			'  ls projects',
-			'  ./bin/projects',
-			'  ./bin/contact'
-		].join('\n'),
 		invalidArguments: (usage) => `Verwendung: ${usage}`,
 		invalidLocale: 'Verwendung: lang <en|de>',
 		invalidTheme: 'Verwendung: theme <system|light|dark>',
@@ -108,9 +62,6 @@ const bundles: Record<Locale, CopyBundle> = {
 		notAFile: (target) => `${target}: ist ein Verzeichnis`,
 		notADirectory: (target) => `${target}: ist kein Verzeichnis`,
 		notExecutable: (target) => `${target}: Datei ist nicht ausfuehrbar`,
-		projectPrompt: 'Welche Art von Arbeit soll ich zeigen? (mobile, web, oss)',
-		projectResult: (focus) =>
-			`Ich zeige ${focus}-Projekte. Mit cat <file> kannst du einen Eintrag aus der Liste oeffnen.`,
 		contactIntentPrompt: 'Worum geht es? (hire, collaborate, chat)',
 		contactChannelPrompt: 'Bevorzugter Kanal? (email, linkedin, github)',
 		contactResult: (intent, channel) =>

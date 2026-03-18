@@ -65,7 +65,7 @@ export function executeCommand(
 		case 'help':
 			return {
 				effects: [],
-				outputs: [{ kind: 'text', text: copy.help, tone: 'normal' }],
+				outputs: [{ kind: 'text', text: buildHelpText(runtime), tone: 'normal' }],
 				state
 			};
 		case 'ls':
@@ -341,4 +341,69 @@ function compareNodes(left: VfsNode, right: VfsNode) {
 
 export function getParentDirectory(path: string) {
 	return dirname(path);
+}
+
+function buildHelpText(runtime: TerminalRuntime) {
+	const builtins = [
+		{
+			command: 'help',
+			description: runtime.locale === 'de' ? 'Diese Hilfe anzeigen' : 'Show this command reference'
+		},
+		{
+			command: 'ls [path]',
+			description:
+				runtime.locale === 'de'
+					? 'Dateien und Verzeichnisse auflisten'
+					: 'List files and directories'
+		},
+		{
+			command: 'cd [path]',
+			description: runtime.locale === 'de' ? 'Verzeichnis wechseln' : 'Change directory'
+		},
+		{
+			command: 'pwd',
+			description:
+				runtime.locale === 'de' ? 'Aktuelles Verzeichnis anzeigen' : 'Print current directory'
+		},
+		{
+			command: 'cat <file>',
+			description: runtime.locale === 'de' ? 'Inhaltsdatei oeffnen' : 'Open a content file'
+		},
+		{
+			command: 'clear',
+			description: runtime.locale === 'de' ? 'Verlauf leeren' : 'Clear terminal history'
+		},
+		{
+			command: 'lang <en|de>',
+			description: runtime.locale === 'de' ? 'Sprache wechseln' : 'Switch content language'
+		},
+		{
+			command: 'theme <system|light|dark>',
+			description: runtime.locale === 'de' ? 'Theme wechseln' : 'Switch theme'
+		}
+	];
+
+	const executables = [...runtime.nodes.values()]
+		.filter((node): node is Extract<VfsNode, { kind: 'executable' }> => node.kind === 'executable')
+		.sort(compareNodes)
+		.map((node) => ({
+			command: node.path.replace(`${runtime.rootPath}/`, './'),
+			description: node.description
+		}));
+
+	const commandRows = [...builtins, ...executables].map(
+		({ command, description }) => `  ${command.padEnd(28)} ${description}`
+	);
+
+	const startingPoints = ['cat readme.md', 'cat about/bio.md', 'ls projects', './bin/contact'];
+
+	return [
+		runtime.locale === 'de' ? 'Verfuegbare Befehle' : 'Available commands',
+		'',
+		...commandRows,
+		'',
+		runtime.locale === 'de' ? 'Gute Einstiege' : 'Suggested starting points',
+		'',
+		...startingPoints.map((command) => `  ${command}`)
+	].join('\n');
 }

@@ -40,22 +40,25 @@ describe('executeCommand', () => {
 		});
 	});
 
-	it('filters projects through the projects executable', () => {
+	it('lists project files and opens a selected project document', () => {
 		const runtime = getTerminalRuntime('en');
-		let session = createSessionState('en', 'system');
-
-		session = executeCommand(runtime, session, './bin/projects').state;
-		const result = executeCommand(runtime, session, 'web');
+		const session = createSessionState('en', 'system');
+		const result = executeCommand(runtime, session, 'ls projects');
 
 		expect(result.state.interactiveSession).toBeNull();
-		expect(result.outputs[1]).toMatchObject({
+		expect(result.outputs[0]).toMatchObject({
 			kind: 'listing',
 			path: '/home/stefan/projects'
 		});
-		if (result.outputs[1]?.kind === 'listing') {
+		if (result.outputs[0]?.kind === 'listing') {
 			expect(
-				result.outputs[1].entries.some((entry) => entry.name === 'terminal-portfolio.md')
+				result.outputs[0].entries.some((entry) => entry.name === 'terminal-portfolio.md')
 			).toBe(true);
 		}
+
+		const documentResult = executeCommand(runtime, session, 'cat projects/terminal-portfolio.md');
+		expect(documentResult.outputs[0]).toMatchObject({
+			kind: 'document'
+		});
 	});
 });

@@ -3,6 +3,41 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script>
+			(() => {
+				const defaultLocale = 'en';
+				const defaultTheme = 'system';
+				const localeKey = 'stefangeyer.terminal.locale';
+				const themeKey = 'stefangeyer.terminal.theme';
+				const root = document.documentElement;
+
+				try {
+					const savedLocale = window.localStorage.getItem(localeKey);
+					const savedTheme = window.localStorage.getItem(themeKey);
+					const locale = savedLocale === 'de' || savedLocale === 'en' ? savedLocale : defaultLocale;
+					const theme =
+						savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system'
+							? savedTheme
+							: defaultTheme;
+					const resolvedTheme =
+						theme === 'system'
+							? window.matchMedia('(prefers-color-scheme: dark)').matches
+								? 'dark'
+								: 'light'
+							: theme;
+
+					root.lang = locale;
+					root.dataset.locale = locale;
+					root.dataset.themePreference = theme;
+					root.dataset.theme = resolvedTheme;
+				} catch {
+					root.lang = defaultLocale;
+					root.dataset.locale = defaultLocale;
+					root.dataset.themePreference = defaultTheme;
+					root.dataset.theme = 'dark';
+				}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

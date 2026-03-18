@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { onMount, tick } from 'svelte';
 	import OutputRenderer from './OutputRenderer.svelte';
 	import Prompt from './Prompt.svelte';
@@ -17,17 +18,64 @@
 
 	const DEFAULT_LOCALE: Locale = 'en';
 	const DEFAULT_THEME: ThemeName = 'system';
-	const INTRO_COMMANDS = ['help', 'ls', 'cat about/bio.md', './bin/projects'];
+	const INTRO_COMMANDS = ['cat about/bio.md'];
 	const STORAGE_KEYS = {
 		locale: 'stefangeyer.terminal.locale',
 		theme: 'stefangeyer.terminal.theme'
 	} as const;
 
+	function readStoredLocale(): Locale {
+		if (!browser) {
+			return DEFAULT_LOCALE;
+		}
+
+		const savedLocale = window.localStorage.getItem(STORAGE_KEYS.locale);
+		if (savedLocale === 'en' || savedLocale === 'de') {
+			return savedLocale;
+		}
+
+		const datasetLocale = document.documentElement.dataset.locale;
+		return datasetLocale === 'en' || datasetLocale === 'de' ? datasetLocale : DEFAULT_LOCALE;
+	}
+
+	function readStoredTheme(): ThemeName {
+		if (!browser) {
+			return DEFAULT_THEME;
+		}
+
+		const savedTheme = window.localStorage.getItem(STORAGE_KEYS.theme);
+		if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+			return savedTheme;
+		}
+
+		const datasetTheme = document.documentElement.dataset.themePreference;
+		return datasetTheme === 'light' || datasetTheme === 'dark' || datasetTheme === 'system'
+			? datasetTheme
+			: DEFAULT_THEME;
+	}
+
+	function readResolvedTheme(theme: ThemeName): ResolvedTheme {
+		if (theme === 'light' || theme === 'dark') {
+			return theme;
+		}
+
+		if (!browser) {
+			return 'dark';
+		}
+
+		const datasetResolvedTheme = document.documentElement.dataset.theme;
+		if (datasetResolvedTheme === 'light' || datasetResolvedTheme === 'dark') {
+			return datasetResolvedTheme;
+		}
+
+		return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+	}
+
 	let {
 		autoplay = true,
 		introCommands = INTRO_COMMANDS,
-		typeSpeed = 26,
-		terminalHeight = '72vh'
+		typeSpeed = 74,
+		terminalHeight = '100%'
 	} = $props<{
 		autoplay?: boolean;
 		introCommands?: string[];
@@ -35,11 +83,14 @@
 		terminalHeight?: string;
 	}>();
 
-	let runtime = $state(getTerminalRuntime(DEFAULT_LOCALE));
-	let session = $state<TerminalSessionState>(createSessionState(DEFAULT_LOCALE, DEFAULT_THEME));
+	const initialLocale = readStoredLocale();
+	const initialTheme = readStoredTheme();
+
+	let runtime = $state(getTerminalRuntime(initialLocale));
+	let session = $state<TerminalSessionState>(createSessionState(initialLocale, initialTheme));
 	let lines = $state<TerminalLine[]>([]);
 	let command = $state('');
-	let resolvedTheme = $state<ResolvedTheme>('dark');
+	let resolvedTheme = $state<ResolvedTheme>(readResolvedTheme(initialTheme));
 	let activeDemoCommand = $state('');
 	let demoRunning = $state(false);
 
@@ -65,14 +116,20 @@
 			return session.interactiveSession.options;
 		}
 
-		return ['cat readme.md', 'ls projects', './bin/projects', './bin/contact', 'lang de'];
+		const nextLocale = session.locale === 'en' ? 'de' : 'en';
+
+		return [
+			'cat readme.md',
+			'ls projects',
+			'./bin/contact',
+			`lang ${nextLocale}`
+		];
 	}
 
 	function shellMeta() {
 		return [
 			{ label: session.locale.toUpperCase(), value: 'locale' },
-			{ label: session.theme.toUpperCase(), value: 'theme' },
-			{ label: runtime.rootPath.replace('/home/', ''), value: 'root' }
+			{ label: session.theme.toUpperCase(), value: 'theme' }
 		];
 	}
 
@@ -88,6 +145,7 @@
 		resolvedTheme = resolveTheme(theme);
 		session = { ...session, theme };
 		window.localStorage.setItem(STORAGE_KEYS.theme, theme);
+		document.documentElement.dataset.themePreference = theme;
 		document.documentElement.dataset.theme = resolvedTheme;
 	}
 
@@ -95,6 +153,8 @@
 		runtime = getTerminalRuntime(locale);
 		session = { ...session, locale };
 		window.localStorage.setItem(STORAGE_KEYS.locale, locale);
+		document.documentElement.dataset.locale = locale;
+		document.documentElement.lang = locale;
 	}
 
 	function interruptDemo() {
@@ -196,6 +256,8 @@
 				return;
 			}
 
+			await new Promise((resolve) => setTimeout(resolve, 520));
+
 			await new Promise((resolve) => setTimeout(resolve, 240));
 		}
 
@@ -259,18 +321,8 @@
 
 	onMount(() => {
 		mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-		const savedLocale = window.localStorage.getItem(STORAGE_KEYS.locale);
-		const savedTheme = window.localStorage.getItem(STORAGE_KEYS.theme);
-		const locale = savedLocale === 'de' || savedLocale === 'en' ? savedLocale : DEFAULT_LOCALE;
-		const theme =
-			savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system'
-				? savedTheme
-				: DEFAULT_THEME;
-
-		runtime = getTerminalRuntime(locale);
-		session = createSessionState(locale, theme);
-		applyTheme(theme);
-		applyLocale(locale);
+		applyTheme(session.theme);
+		applyLocale(session.locale);
 		if (autoplay) {
 			void startDemo(introCommands);
 		} else {
@@ -295,63 +347,14 @@
 </script>
 
 <section
-	class={`relative min-h-screen overflow-hidden px-4 py-5 font-mono sm:px-6 sm:py-8 lg:px-10 ${
+	class={`relative h-dvh overflow-hidden px-4 py-4 font-mono sm:px-6 sm:py-6 lg:px-8 ${
 		resolvedTheme === 'dark' ? 'bg-stone-950 text-stone-100' : 'bg-amber-50 text-stone-900'
 	}`}
 >
-	<div
-		aria-hidden="true"
-		class={`pointer-events-none absolute inset-0 ${
-			resolvedTheme === 'dark'
-				? 'bg-[radial-gradient(circle_at_15%_18%,rgba(34,211,238,0.18),transparent_28%),radial-gradient(circle_at_84%_6%,rgba(245,158,11,0.16),transparent_24%),linear-gradient(180deg,#0c0a09_0%,#09090b_100%)]'
-				: 'bg-[radial-gradient(circle_at_15%_18%,rgba(14,165,233,0.14),transparent_28%),radial-gradient(circle_at_84%_6%,rgba(245,158,11,0.14),transparent_24%),linear-gradient(180deg,#fffbeb_0%,#fff7ed_100%)]'
-		}`}
-	></div>
-	<div
-		aria-hidden="true"
-		class={`pointer-events-none absolute top-16 left-[10%] h-48 w-48 rounded-full blur-3xl ${
-			resolvedTheme === 'dark' ? 'bg-cyan-400/10' : 'bg-sky-300/20'
-		}`}
-	></div>
-	<div
-		aria-hidden="true"
-		class={`pointer-events-none absolute right-[8%] bottom-10 h-56 w-56 rounded-full blur-3xl ${
-			resolvedTheme === 'dark' ? 'bg-amber-400/10' : 'bg-amber-300/25'
-		}`}
-	></div>
-
-	<div class="relative mx-auto grid max-w-7xl gap-6">
-		<header class="grid items-end gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-			<div>
-				<p
-					class={`mb-2 text-xs tracking-[0.18em] uppercase ${
-						resolvedTheme === 'dark' ? 'text-stone-400' : 'text-stone-500'
-					}`}
-				>
-					STEFAN GEYER
-				</p>
-				<h1
-					class="max-w-[13ch] font-sans text-[clamp(2.3rem,5vw,4.8rem)] leading-[0.95] font-bold tracking-tight"
-				>
-					Terminal portfolio, rebuilt for SvelteKit.
-				</h1>
-			</div>
-
-			<p
-				class={`max-w-[42ch] text-base leading-7 lg:justify-self-end ${
-					resolvedTheme === 'dark' ? 'text-stone-400' : 'text-stone-500'
-				}`}
-			>
-				A small command line for profile, projects, and contact. The guided demo is interruptible,
-				the content is filesystem-backed, and the shell is fully yours once you start typing.
-			</p>
-		</header>
-
+	<div class="relative mx-auto h-full max-w-7xl">
 		<div
-			class={`grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[1.7rem] border shadow-[0_2rem_5rem_rgba(0,0,0,0.24)] backdrop-blur-2xl ${
-				resolvedTheme === 'dark'
-					? 'border-white/10 bg-gradient-to-b from-stone-900/95 to-slate-950/95'
-					: 'border-stone-900/10 bg-gradient-to-b from-amber-50/95 to-white/95'
+			class={`grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border ${
+				resolvedTheme === 'dark' ? 'border-white/10 bg-stone-950' : 'border-stone-900/10 bg-white'
 			}`}
 			style:height={terminalHeight}
 			style:min-height={terminalHeight}
@@ -360,15 +363,32 @@
 		>
 			<header
 				class={`flex items-center justify-between border-b px-4 py-4 sm:px-5 ${
-					resolvedTheme === 'dark'
-						? 'border-white/10 bg-stone-950/20'
-						: 'border-stone-900/10 bg-white/40'
+					resolvedTheme === 'dark' ? 'border-white/10 bg-stone-950' : 'border-stone-900/10 bg-white'
 				}`}
 			>
-				<div class="inline-flex gap-2" aria-hidden="true">
-					<span class="h-3.5 w-3.5 rounded-full bg-[#ff5f56]"></span>
-					<span class="h-3.5 w-3.5 rounded-full bg-[#ffbd2e]"></span>
-					<span class="h-3.5 w-3.5 rounded-full bg-[#27c93f]"></span>
+				<div class="flex min-w-0 items-center gap-3">
+					<div class="inline-flex gap-2" aria-hidden="true">
+						<span class="h-3.5 w-3.5 rounded-full bg-[#ff5f56]"></span>
+						<span class="h-3.5 w-3.5 rounded-full bg-[#ffbd2e]"></span>
+						<span class="h-3.5 w-3.5 rounded-full bg-[#27c93f]"></span>
+					</div>
+
+					<div
+						class={`h-5 w-px ${resolvedTheme === 'dark' ? 'bg-white/10' : 'bg-stone-900/10'}`}
+					></div>
+
+					<div class="min-w-0">
+						<p class="truncate text-[0.82rem] font-medium tracking-[0.08em] uppercase">
+							Stefan Geyer
+						</p>
+						<p
+							class={`hidden text-[0.72rem] leading-5 sm:block ${
+								resolvedTheme === 'dark' ? 'text-stone-400' : 'text-stone-500'
+							}`}
+						>
+							portfolio
+						</p>
+					</div>
 				</div>
 
 				<div class="flex flex-wrap gap-2">
@@ -388,15 +408,15 @@
 
 			<div
 				bind:this={historyElement}
-				class="scrollbar-thin grid content-start gap-4 overflow-y-auto px-4 py-4 sm:px-5"
+				class="terminal-scrollbar grid min-h-0 content-start gap-4 overflow-y-auto px-4 py-4 sm:px-5"
 				data-testid="terminal-history"
 				onscroll={handleHistoryScroll}
 			>
 				<div
-					class={`rounded-2xl border border-dashed px-4 py-3 ${
+					class={`border-l px-4 py-1 ${
 						resolvedTheme === 'dark'
-							? 'border-cyan-400/20 bg-cyan-400/10 text-stone-300'
-							: 'border-sky-700/20 bg-sky-100 text-stone-600'
+							? 'border-cyan-400/20 text-stone-300'
+							: 'border-sky-700/20 text-stone-600'
 					}`}
 				>
 					<p
@@ -414,19 +434,9 @@
 
 				{#each lines as line (line.id)}
 					{#if line.type === 'input'}
-						<div
-							class="grid gap-[0.65rem] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-3"
-						>
+						<div class="flex min-w-0 items-start gap-3">
 							<Prompt cwd={line.cwd} theme={resolvedTheme} />
-							<span
-								class={`pt-[0.04rem] break-words ${
-									line.source === 'demo'
-										? resolvedTheme === 'dark'
-											? 'text-amber-200'
-											: 'text-amber-700'
-										: ''
-								}`}>{line.text}</span
-							>
+							<span class="min-w-0 flex-1 pt-[0.04rem] break-words">{line.text}</span>
 						</div>
 					{:else}
 						<div class="grid gap-[0.65rem] pl-0 sm:pl-[min(2.2rem,4vw)]">
@@ -436,9 +446,7 @@
 				{/each}
 
 				{#if activeDemoCommand}
-					<div
-						class="grid gap-[0.65rem] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-3"
-					>
+					<div class="flex min-w-0 items-start gap-3">
 						<Prompt cwd={session.cwd} theme={resolvedTheme} />
 						<TypewriterLine
 							text={activeDemoCommand}
@@ -451,38 +459,40 @@
 			</div>
 
 			<div
-				class={`grid gap-4 border-t px-4 py-4 sm:px-5 sm:pb-5 ${
-					resolvedTheme === 'dark'
-						? 'border-white/10 bg-stone-950/15'
-						: 'border-stone-900/10 bg-white/50'
+				class={`grid gap-3 border-t px-4 py-3 sm:px-5 sm:pb-4 ${
+					resolvedTheme === 'dark' ? 'border-white/10 bg-stone-950' : 'border-stone-900/10 bg-white'
 				}`}
 			>
-				<div class="grid gap-3">
+				<div class="grid gap-2">
 					<div>
 						<p
-							class={`mb-1 text-xs tracking-[0.18em] uppercase ${
+							class={`mb-1 text-[0.7rem] tracking-[0.18em] uppercase ${
 								resolvedTheme === 'dark' ? 'text-stone-400' : 'text-stone-500'
 							}`}
 						>
 							{session.interactiveSession ? 'INTERACTIVE' : 'SUGGESTIONS'}
 						</p>
-						<p class={resolvedTheme === 'dark' ? 'text-stone-400' : 'text-stone-500'}>
+						<p
+							class={`text-sm leading-6 ${
+								resolvedTheme === 'dark' ? 'text-stone-400' : 'text-stone-500'
+							}`}
+						>
 							{#if session.interactiveSession}
 								{session.interactiveSession.prompt}
 							{:else}
-								Choose a command or start typing. The shell is intentionally small and curated.
+								Choose a command or start typing.
 							{/if}
 						</p>
 					</div>
 
-					<div class="flex flex-wrap gap-2.5">
+					<div class="flex flex-wrap gap-2">
 						{#each commandHints() as hint (hint)}
 							<button
 								type="button"
-								class={`rounded-full border px-3 py-2 transition hover:-translate-y-0.5 ${
+								class={`cursor-pointer rounded-full border px-2.5 py-1 text-[0.74rem] transition-colors focus-visible:ring-1 focus-visible:outline-none ${
 									resolvedTheme === 'dark'
-										? 'border-cyan-400/20 bg-cyan-400/10 text-stone-100 hover:bg-cyan-400/15'
-										: 'border-sky-700/15 bg-sky-100 text-stone-900 hover:bg-sky-200'
+										? 'border-cyan-400/15 text-stone-300 hover:border-cyan-300/35 hover:text-stone-100 focus-visible:ring-cyan-300/35'
+										: 'border-sky-700/10 text-stone-700 hover:border-sky-700/20 hover:text-stone-900 focus-visible:ring-sky-700/25'
 								}`}
 								onclick={() => void useHint(hint)}
 							>
@@ -492,15 +502,15 @@
 					</div>
 				</div>
 
-				<div class="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+				<div class="flex min-w-0 items-center gap-3">
 					<Prompt cwd={session.cwd} theme={resolvedTheme} />
-					<label class="block">
+					<label class="block min-w-0 flex-1">
 						<span class="sr-only">Command input</span>
 						<input
 							bind:this={inputElement}
 							bind:value={command}
 							autocomplete="off"
-							class={`w-full border-none bg-transparent p-0 outline-none ${
+							class={`w-full appearance-none border-none bg-transparent p-0 ring-0 transition-[color] outline-none focus:border-none focus:ring-0 focus:ring-offset-0 focus:outline-none focus-visible:ring-0 focus-visible:outline-none ${
 								resolvedTheme === 'dark'
 									? 'text-stone-100 placeholder:text-stone-500'
 									: 'text-stone-900 placeholder:text-stone-400'

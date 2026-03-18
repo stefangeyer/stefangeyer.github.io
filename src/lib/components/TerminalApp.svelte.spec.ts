@@ -12,7 +12,10 @@ describe('TerminalApp', () => {
 
 	beforeEach(() => {
 		window.localStorage.clear();
+		document.documentElement.dataset.locale = 'en';
 		document.documentElement.dataset.theme = 'dark';
+		document.documentElement.dataset.themePreference = 'system';
+		document.documentElement.lang = 'en';
 		document.body.innerHTML = '';
 	});
 
@@ -51,8 +54,7 @@ describe('TerminalApp', () => {
 		render(TerminalApp, { autoplay: false, typeSpeed: 1 });
 
 		const input = page.getByRole('textbox', { name: 'Command input' });
-		await submit(input, './bin/projects');
-		await submit(input, 'web');
+		await submit(input, 'ls projects');
 		await submit(input, 'cat projects/terminal-portfolio.md');
 
 		await expect

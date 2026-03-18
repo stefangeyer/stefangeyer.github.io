@@ -47,7 +47,7 @@
 	});
 </script>
 
-<span class="inline-flex min-h-6 min-w-0 flex-1 items-center break-words">
+<span class="inline-flex min-h-6 min-w-0 flex-1 items-center wrap-break-word">
 	{rendered}
 	<span
 		aria-hidden="true"

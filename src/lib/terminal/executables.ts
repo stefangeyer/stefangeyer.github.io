@@ -81,12 +81,7 @@ export function startExecutable(
 			effects: [
 				{
 					type: 'start-demo',
-					commands: [
-						'help',
-						'ls',
-						'cat about/bio.md',
-						'ls projects',
-					]
+					commands: ['help', 'ls', 'cat about/bio.md', 'ls projects']
 				}
 			]
 		};

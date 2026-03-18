@@ -118,12 +118,7 @@
 
 		const nextLocale = session.locale === 'en' ? 'de' : 'en';
 
-		return [
-			'cat readme.md',
-			'ls projects',
-			'./bin/contact',
-			`lang ${nextLocale}`
-		];
+		return ['cat readme.md', 'ls projects', './bin/contact', `lang ${nextLocale}`];
 	}
 
 	function shellMeta() {
@@ -436,7 +431,7 @@
 					{#if line.type === 'input'}
 						<div class="flex min-w-0 items-start gap-3">
 							<Prompt cwd={line.cwd} theme={resolvedTheme} />
-							<span class="min-w-0 flex-1 pt-[0.04rem] break-words">{line.text}</span>
+							<span class="min-w-0 flex-1 pt-[0.04rem] wrap-break-word">{line.text}</span>
 						</div>
 					{:else}
 						<div class="grid gap-[0.65rem] pl-0 sm:pl-[min(2.2rem,4vw)]">
